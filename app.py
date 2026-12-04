@@ -1,0 +1,208 @@
+import os
+import sys
+import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+
+from PIL import Image, ImageFont, ImageTk
+from artwork import compose, save_pdf
+
+INK = "#152c3b"
+TEAL = "#09685e"
+PAPER = "#ffffff"
+SURFACE = "#e8efee"
+HELP = """1　読み取ったときに表示したい内容を入力
+Webページを開くなら https:// から始まるURLを貼り付けます。管理番号、日本語、複数行のメモも入力できます。
+
+2　下に添える文字を整える
+「入力内容をQRコードの下に表示」をオンにします。書体、文字サイズ、揃え方と間隔を選ぶと、プレビューに反映されます。自動折り返しは見た目だけに適用されます。
+
+3　資料に貼る・保存する
+「画像をコピー」を押し、PowerPointのスライドで Ctrl + V。QRコードと文字が1枚の画像として貼り付けられます。PNGは画像として再利用するとき、PDFはそのまま印刷するときに便利です。
+
+印刷するとき
+コード周囲の白い余白も含めて、縦横比を保って配置してください。配布前に実際の大きさでスマートフォンのカメラを向け、意図した内容が読み取れるか確認してください。"""
+
+
+def installed_fonts():
+    folder = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+    paths = [folder / f for f in ("meiryo.ttc", "YuGothM.ttc", "yumin.ttf", "msgothic.ttc", "arial.ttf")]
+    paths += [Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")]
+    result = {}
+    for path in paths:
+        if path.exists():
+            face = ImageFont.truetype(str(path), 16)
+            result[face.getname()[0]] = str(path)
+    return result
+
+
+class Studio:
+    def __init__(self, root):
+        self.root = root
+        root.title("QR Code Studio")
+        root.geometry("960x650")
+        root.minsize(760, 560)
+        root.configure(bg=SURFACE)
+        root.option_add("*Font", "{Yu Gothic UI} 10")
+        style = ttk.Style()
+        style.theme_use("clam")
+        style.configure("TCombobox", padding=4, fieldbackground=PAPER)
+        style.configure("TCheckbutton", background=PAPER, font=("Yu Gothic UI", 10))
+        header = tk.Frame(root, bg=INK, padx=22, pady=12)
+        header.pack(fill="x")
+        tk.Label(header, text="QR Code Studio", bg=INK, fg=PAPER,
+                 font=("Segoe UI", 19, "bold")).pack(side="left")
+        self.button(header, "使い方", self.help, "#294353", PAPER).pack(side="right")
+
+        bar = tk.Frame(root, bg=PAPER, padx=18, pady=12)
+        bar.pack(side="bottom", fill="x")
+        self.status = tk.StringVar()
+        tk.Label(bar, textvariable=self.status, bg=PAPER, fg=TEAL, wraplength=260,
+                 justify="left").pack(side="left")
+        self.actions = []
+        for label, action in [("画像をコピー", "copy"), ("PDF保存", "pdf"), ("PNG保存", "png")]:
+            primary = action == "copy"
+            btn = self.button(bar, label, lambda a=action: self.output(a),
+                              TEAL if primary else SURFACE, PAPER if primary else INK)
+            btn.pack(side="right", padx=3)
+            self.actions.append(btn)
+
+        left = tk.Frame(root, bg=PAPER, padx=20, pady=14)
+        left.pack(side="left", fill="y", padx=(14, 0), pady=14)
+        self.heading(left, "コードにする内容")
+        self.editor = tk.Text(left, width=32, height=5, wrap="char", relief="solid",
+                              bd=1, padx=9, pady=8, undo=True, fg=INK)
+        self.editor.pack(fill="x", pady=(8, 4))
+        tk.Label(left, text="URL・管理番号・メモなどを入力", fg="#526775", bg=PAPER).pack(anchor="w")
+        ttk.Separator(left).pack(fill="x", pady=14)
+        self.heading(left, "文字のレイアウト")
+        self.show = tk.BooleanVar(value=True)
+        ttk.Checkbutton(left, text="入力内容をQRコードの下に表示", variable=self.show,
+                        command=self.schedule).pack(anchor="w", pady=8)
+        form = tk.Frame(left, bg=PAPER)
+        form.pack(fill="x")
+        self.fonts = installed_fonts()
+        self.custom = "ファイルから選択…"
+        self.font = tk.StringVar(value=next(iter(self.fonts), self.custom))
+        self.size = tk.StringVar(value="36")
+        self.align = tk.StringVar(value="中央")
+        self.gap = tk.StringVar(value="8")
+        self.controls = []
+        rows = [("書体", self.font, [*self.fonts, self.custom]), ("文字サイズ (px)", self.size, (18, 24, 30, 36, 48, 60, 72)),
+                ("揃え方", self.align, ("左揃え", "中央", "右揃え")), ("下余白との間隔 (px)", self.gap, (0, 8, 16, 32, 48, 64))]
+        for i, (label, var, choices) in enumerate(rows):
+            tk.Label(form, text=label, bg=PAPER, fg=INK).grid(row=i, column=0, sticky="w", pady=3)
+            box = ttk.Combobox(form, textvariable=var, values=choices, width=16, state="readonly")
+            box.grid(row=i, column=1, sticky="ew", padx=(8, 0), pady=3)
+            box.bind("<<ComboboxSelected>>", self.choose_font if i == 0 else self.schedule)
+            self.controls.append(box)
+        self.previous_font = self.font.get()
+        self.image = self.photo = self.pending = None
+        self.preview = tk.Canvas(root, bg=SURFACE, highlightthickness=0)
+        self.preview.pack(fill="both", expand=True, padx=12, pady=14)
+        self.preview.bind("<Configure>", lambda _: self.paint())
+        self.editor.bind("<<Modified>>", self.edited)
+        self.editor.focus_set()
+        self.refresh()
+
+    def heading(self, parent, text):
+        tk.Label(parent, text=text, bg=PAPER, fg=INK, font=("Yu Gothic UI", 13, "bold")).pack(anchor="w")
+
+    def button(self, parent, text, command, bg, fg):
+        return tk.Button(parent, text=text, command=command, bg=bg, fg=fg, activebackground="#c3d9d5",
+                         relief="flat", bd=0, padx=13, pady=6, cursor="hand2")
+
+    def help(self):
+        win = tk.Toplevel(self.root)
+        win.title("使い方")
+        win.configure(bg=PAPER)
+        tk.Label(win, text=HELP, bg=PAPER, fg=INK, wraplength=510, justify="left",
+                 padx=20, pady=20).pack()
+        self.button(win, "閉じる", win.destroy, TEAL, PAPER).pack(pady=(0, 12))
+
+    def choose_font(self, _):
+        if self.font.get() == self.custom:
+            path = filedialog.askopenfilename(filetypes=[("フォント", "*.ttf *.ttc *.otf")])
+            self.font.set(self.previous_font)
+            if path:
+                try:
+                    face = ImageFont.truetype(path, 16)
+                except OSError as err:
+                    messagebox.showerror("フォントを開けません", str(err))
+                    return
+                name = " ".join(face.getname())
+                self.fonts[name] = path
+                self.controls[0].configure(values=[*self.fonts, self.custom])
+                self.font.set(name)
+        self.previous_font = self.font.get()
+        self.schedule()
+
+    def edited(self, _):
+        if self.editor.edit_modified():
+            self.editor.edit_modified(False)
+            self.schedule()
+
+    def schedule(self, *_):
+        if self.pending:
+            self.root.after_cancel(self.pending)
+        self.pending = self.root.after(180, self.refresh)
+        for button in self.actions:
+            button.configure(state="disabled")
+
+    def refresh(self):
+        self.pending = None
+        self.image = None
+        for box in self.controls:
+            box.configure(state="readonly" if self.show.get() else "disabled")
+        try:
+            self.image = compose(self.editor.get("1.0", "end-1c"), self.show.get(),
+                                 self.fonts.get(self.font.get(), ""), int(self.size.get()),
+                                 self.align.get(), int(self.gap.get()))
+            self.status.set(f"{self.image.width} × {self.image.height} px")
+        except (ValueError, OSError) as err:
+            self.status.set(str(err))
+        for button in self.actions:
+            button.configure(state="normal" if self.image else "disabled")
+        self.paint()
+
+    def paint(self):
+        canvas = self.preview
+        canvas.delete("all")
+        w, h = canvas.winfo_width(), canvas.winfo_height()
+        canvas.create_text(14, 10, text="プレビュー", anchor="nw", fill=INK, font=("Yu Gothic UI", 13, "bold"))
+        if self.image:
+            thumb = self.image.copy()
+            thumb.thumbnail((max(1, w - 36), max(1, h - 64)), Image.Resampling.LANCZOS)
+            self.photo = ImageTk.PhotoImage(thumb)
+            canvas.create_image(w // 2, h // 2 + 15, image=self.photo)
+        else:
+            canvas.create_text(w // 2, h // 2, text="ここにQRコードが表示されます", fill="#526775")
+
+    def output(self, kind):
+        if self.pending or self.image is None:
+            return
+        try:
+            if kind == "copy":
+                from clipboard_win import copy_image
+                copy_image(self.image, self.root.winfo_id())
+                self.status.set("コピーしました。Ctrl + V で貼り付け")
+                return
+            path = filedialog.asksaveasfilename(defaultextension="." + kind, initialfile="QR-Code." + kind,
+                                                filetypes=[(kind.upper(), "*." + kind)])
+            if path:
+                if kind == "pdf":
+                    save_pdf(self.image, path)
+                else:
+                    self.image.save(path, format="PNG", dpi=(300, 300))
+                self.status.set("保存しました")
+        except (OSError, ValueError, AttributeError) as err:
+            messagebox.showerror("出力できませんでした", str(err))
+
+
+if __name__ == "__main__":
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.user32.SetProcessDPIAware()
+    root = tk.Tk()
+    Studio(root)
+    root.mainloop()
