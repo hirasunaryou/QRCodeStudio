@@ -1,3 +1,5 @@
+import language
+from language import LANGUAGES, tr
 import os
 import sys
 import tkinter as tk
@@ -7,6 +9,10 @@ from tkinter import filedialog, messagebox, ttk
 from PIL import Image, ImageFont, ImageTk
 from artwork import compose, save_pdf
 from batch import BatchWindow
+
+ALIGNMENTS = ("左揃え", "中央", "右揃え")
+LINE_SPACING = (0, 4, 8, 16, 32, 64, 128, 256, 512)
+CORRECTIONS = dict(zip("LMQH", ("L（約7%）", "M（約15%）", "Q（約25%）", "H（約30%）")))
 
 INK = "#152c3b"
 TEAL = "#09685e"
@@ -43,6 +49,7 @@ def installed_fonts():
 class Studio:
     def __init__(self, root):
         self.root = root
+        self.labels = []
         root.title("QR Code Studio")
         root.geometry("960x650")
         root.minsize(760, 560)
@@ -56,6 +63,10 @@ class Studio:
         header.pack(fill="x")
         tk.Label(header, text="QR Code Studio", bg=INK, fg=PAPER,
                  font=("Segoe UI", 19, "bold")).pack(side="left")
+        self.language_box = ttk.Combobox(header, values=list(LANGUAGES.values()), width=10, state="readonly")
+        self.language_box.set(LANGUAGES[language.active])
+        self.language_box.pack(side="right", padx=(8, 0))
+        self.language_box.bind("<<ComboboxSelected>>", self.change_language)
         self.button(header, "使い方", self.help, "#294353", PAPER).pack(side="right")
 
         self.button(header, "Excel一括作成", self.batch, TEAL, PAPER).pack(side="right", padx=8)
@@ -79,30 +90,30 @@ class Studio:
         self.editor = tk.Text(left, width=32, height=4, wrap="char", relief="solid",
                               bd=1, padx=9, pady=8, undo=True, fg=INK)
         self.editor.pack(fill="x", pady=(8, 4))
-        tk.Label(left, text="URL・管理番号・メモなどを入力", fg="#526775", bg=PAPER).pack(anchor="w")
+        tk.Label(left, textvariable=self.label("URL・管理番号・メモなどを入力"), fg="#526775", bg=PAPER).pack(anchor="w")
         ttk.Separator(left).pack(fill="x", pady=14)
         self.heading(left, "文字のレイアウト")
         self.show = tk.BooleanVar(value=True)
-        ttk.Checkbutton(left, text="入力内容をQRコードの下に表示", variable=self.show,
+        ttk.Checkbutton(left, textvariable=self.label("入力内容をQRコードの下に表示"), variable=self.show,
                         command=self.schedule).pack(anchor="w", pady=8)
         form = tk.Frame(left, bg=PAPER)
         form.pack(fill="x")
         self.fonts = installed_fonts()
-        self.custom = "ファイルから選択…"
+        self.custom = tr("ファイルから選択…")
         self.font = tk.StringVar(value=next(iter(self.fonts), self.custom))
         self.size = tk.StringVar(value="36")
-        self.align = tk.StringVar(value="中央")
+        self.align = tk.StringVar(value=tr("中央"))
         self.gap = tk.StringVar(value="8")
-        self.line_gap = tk.StringVar(value="自動")
-        self.correction = tk.StringVar(value="M（約15%）")
-        self.version = tk.StringVar(value="自動")
+        self.line_gap = tk.StringVar(value=tr("自動"))
+        self.correction = tk.StringVar(value=tr("M（約15%）"))
+        self.version = tk.StringVar(value=tr("自動"))
         self.border = tk.StringVar(value="4")
         self.controls = []
         rows = [("書体", self.font, [*self.fonts, self.custom]), ("文字サイズ (8～512 px)", self.size, (8, 512)),
-                ("揃え方", self.align, ("左揃え", "中央", "右揃え")), ("文字までの間隔 (0～512 px)", self.gap, (0, 512)),
-                ("文字の行間 (0～512 px)", self.line_gap, ("自動", 0, 4, 8, 16, 32, 64, 128, 256, 512))]
+                ("揃え方", self.align, [tr(k) for k in ALIGNMENTS]), ("文字までの間隔 (0～512 px)", self.gap, (0, 512)),
+                ("文字の行間 (0～512 px)", self.line_gap, (tr("自動"), *LINE_SPACING))]
         for i, (label, var, choices) in enumerate(rows):
-            tk.Label(form, text=label, bg=PAPER, fg=INK).grid(row=i, column=0, sticky="w", pady=3)
+            tk.Label(form, textvariable=self.label(label), bg=PAPER, fg=INK).grid(row=i, column=0, sticky="w", pady=3)
             if i in (1, 3):
                 box = ttk.Spinbox(form, textvariable=var, from_=choices[0], to=choices[1], width=16)
                 var.trace_add("write", self.schedule)
@@ -127,69 +138,102 @@ class Studio:
 
     def details(self):
         win = tk.Toplevel(self.root)
-        win.title("QRコードの詳細設定")
+        win.title(tr("QRコードの詳細設定"))
         win.transient(self.root)
         win.grab_set()
         panel = ttk.Frame(win, padding=16)
         panel.pack()
-        rows = [("誤り訂正レベル", self.correction, ("L（約7%）", "M（約15%）", "Q（約25%）", "H（約30%）")),
-                ("型番", self.version, ("自動", *range(1, 41))),
-                ("周囲の白い余白（セル）", self.border, range(4, 17))]
+        rows = [(tr("誤り訂正レベル"), self.correction, [tr(k) for k in CORRECTIONS.values()]),
+                (tr("型番"), self.version, (tr("自動"), *range(1, 41))),
+                (tr("周囲の白い余白（セル）"), self.border, range(4, 17))]
         for i, (label, var, values) in enumerate(rows):
             ttk.Label(panel, text=label).grid(row=i, column=0, sticky="w", pady=5)
             field = ttk.Combobox(panel, values=list(values), textvariable=var, state="readonly", width=15)
             field.grid(row=i, column=1)
             field.bind("<<ComboboxSelected>>", self.schedule)
-        ttk.Label(panel, wraplength=330, text="汚れやすいラベルにはQ・Hが候補です。"
-                  "割合はコードワードの復元能力の目安です。型番を自動にすると、入力が収まる最小の型番を選びます。"
-                  "周囲の白い余白はコードの全周に付き、文字までの間隔はその下に追加されます。").grid(
+        ttk.Label(panel, wraplength=330, text=tr("汚れやすいラベルにはQ・Hが候補です。割合はコードワードの復元能力の目安です。型番を自動にすると、入力が収まる最小の型番を選びます。周囲の白い余白はコードの全周に付き、文字までの間隔はその下に追加されます。")).grid(
                       row=3, column=0, columnspan=2, pady=10)
-        ttk.Button(panel, text="閉じる", command=win.destroy).grid(row=4, columnspan=2)
+        ttk.Button(panel, text=tr("閉じる"), command=win.destroy).grid(row=4, columnspan=2)
 
     def settings(self):
         def number(var, label, low, high):
             raw = var.get()
             if not raw.isascii() or not raw.isdecimal() or len(raw) > 4 or not low <= int(raw) <= high:
-                raise ValueError(f"{label}は{low}～{high}の整数で入力してください。")
+                raise ValueError(tr("{label}は{low}～{high}の整数で入力してください。", label=label, low=low, high=high))
             return int(raw)
         show = self.show.get()
         return dict(show=show, font_path=self.fonts.get(self.font.get(), ""),
-                    size=number(self.size, "文字サイズ", 8, 512) if show else 36,
-                    line_gap=number(self.line_gap, "文字の行間", 0, 512) if show and self.line_gap.get() != "自動" else None,
-                    alignment=self.align.get(), gap=number(self.gap, "文字までの間隔", 0, 512) if show else 0,
+                    size=number(self.size, tr("文字サイズ"), 8, 512) if show else 36,
+                    line_gap=number(self.line_gap, tr("文字の行間"), 0, 512) if show and self.line_gap.get() != tr("自動") else None,
+                    alignment=ALIGNMENTS[self.controls[2].current()], gap=number(self.gap, tr("文字までの間隔"), 0, 512) if show else 0,
                     correction=self.correction.get()[0], border=int(self.border.get()),
-                    fixed_version=0 if self.version.get() == "自動" else int(self.version.get()))
+                    fixed_version=0 if self.version.get() == tr("自動") else int(self.version.get()))
 
     def batch(self):
         try:
             BatchWindow(self.root, self.settings())
         except ValueError as err:
-            messagebox.showerror("設定を確認してください", str(err))
+            messagebox.showerror(tr("設定を確認してください"), str(err))
+
+    def label(self, message):
+        value = tk.StringVar(value=tr(message))
+        self.labels.append((message, value))
+        return value
+
+    def change_language(self, _event):
+        code = next(key for key, name in LANGUAGES.items() if name == self.language_box.get())
+        if code == language.active:
+            return
+        alignment = self.controls[2].current()
+        auto_version = self.version.get() == tr("自動")
+        auto_spacing = self.line_gap.get() == tr("自動")
+        choose_font = self.font.get() == self.custom
+        correction = self.correction.get()[0]
+        language.active = code
+        language.remember(code)
+        for key, value in self.labels:
+            value.set(tr(key))
+        self.custom = tr("ファイルから選択…")
+        self.controls[0].configure(values=[*self.fonts, self.custom])
+        if choose_font:
+            self.font.set(self.custom)
+            self.previous_font = self.custom
+        self.controls[2].configure(values=[tr(key) for key in ALIGNMENTS])
+        self.controls[2].current(alignment)
+        self.line_gap_box.configure(values=[tr("自動"), *LINE_SPACING])
+        if auto_spacing:
+            self.line_gap.set(tr("自動"))
+        if auto_version:
+            self.version.set(tr("自動"))
+        self.correction.set(tr(CORRECTIONS[correction]))
+        self.schedule()
 
     def heading(self, parent, text):
-        tk.Label(parent, text=text, bg=PAPER, fg=INK, font=("Yu Gothic UI", 13, "bold")).pack(anchor="w")
+        tk.Label(parent, textvariable=self.label(text), bg=PAPER, fg=INK, font=("Yu Gothic UI", 13, "bold")).pack(anchor="w")
 
     def button(self, parent, text, command, bg, fg):
-        return tk.Button(parent, text=text, command=command, bg=bg, fg=fg, activebackground="#c3d9d5",
+        return tk.Button(parent, textvariable=self.label(text), command=command, bg=bg, fg=fg, activebackground="#c3d9d5",
                          relief="flat", bd=0, padx=13, pady=6, cursor="hand2")
 
     def help(self):
         win = tk.Toplevel(self.root)
-        win.title("使い方")
+        win.title(tr("使い方"))
+        win.transient(self.root)
+        win.grab_set()
         win.configure(bg=PAPER)
-        tk.Label(win, text=HELP, bg=PAPER, fg=INK, wraplength=510, justify="left",
+        tk.Label(win, text=tr(HELP), bg=PAPER, fg=INK, wraplength=510, justify="left",
                  padx=20, pady=20).pack()
-        self.button(win, "閉じる", win.destroy, TEAL, PAPER).pack(pady=(0, 12))
+        ttk.Button(win, text=tr("閉じる"), command=win.destroy).pack(pady=(0, 12))
 
     def choose_font(self, _):
         if self.font.get() == self.custom:
-            path = filedialog.askopenfilename(filetypes=[("フォント", "*.ttf *.ttc *.otf")])
+            path = filedialog.askopenfilename(filetypes=[(tr("フォント"), "*.ttf *.ttc *.otf")])
             self.font.set(self.previous_font)
             if path:
                 try:
                     face = ImageFont.truetype(path, 16)
                 except OSError as err:
-                    messagebox.showerror("フォントを開けません", str(err))
+                    messagebox.showerror(tr("フォントを開けません"), str(err))
                     return
                 name = " ".join(face.getname())
                 self.fonts[name] = path
@@ -229,14 +273,14 @@ class Studio:
         canvas = self.preview
         canvas.delete("all")
         w, h = canvas.winfo_width(), canvas.winfo_height()
-        canvas.create_text(14, 10, text="プレビュー", anchor="nw", fill=INK, font=("Yu Gothic UI", 13, "bold"))
+        canvas.create_text(14, 10, text=tr("プレビュー"), anchor="nw", fill=INK, font=("Yu Gothic UI", 13, "bold"))
         if self.image:
             thumb = self.image.copy()
             thumb.thumbnail((max(1, w - 36), max(1, h - 64)), Image.Resampling.LANCZOS)
             self.photo = ImageTk.PhotoImage(thumb)
             canvas.create_image(w // 2, h // 2 + 15, image=self.photo)
         else:
-            canvas.create_text(w // 2, h // 2, text="ここにQRコードが表示されます", fill="#526775")
+            canvas.create_text(w // 2, h // 2, text=tr("ここにQRコードが表示されます"), fill="#526775")
 
     def output(self, kind):
         if self.pending or self.image is None:
@@ -245,7 +289,7 @@ class Studio:
             if kind == "copy":
                 from clipboard_win import copy_image
                 copy_image(self.image, self.root.winfo_id())
-                self.status.set("コピーしました。Ctrl + V で貼り付け")
+                self.status.set(tr("コピーしました。Ctrl + V で貼り付け"))
                 return
             path = filedialog.asksaveasfilename(defaultextension="." + kind, initialfile="QR-Code." + kind,
                                                 filetypes=[(kind.upper(), "*." + kind)])
@@ -254,15 +298,16 @@ class Studio:
                     save_pdf(self.image, path)
                 else:
                     self.image.save(path, format="PNG", dpi=(300, 300))
-                self.status.set("保存しました")
+                self.status.set(tr("保存しました"))
         except (OSError, ValueError, AttributeError) as err:
-            messagebox.showerror("出力できませんでした", str(err))
+            messagebox.showerror(tr("出力できませんでした"), str(err))
 
 
 if __name__ == "__main__":
     if sys.platform == "win32":
         import ctypes
         ctypes.windll.user32.SetProcessDPIAware()
+    language.active = language.load_preference()
     root = tk.Tk()
     Studio(root)
     root.mainloop()

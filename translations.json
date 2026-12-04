@@ -1,0 +1,274 @@
+{
+  "使い方": {
+    "en": "Help",
+    "es": "Ayuda"
+  },
+  "Excel一括作成": {
+    "en": "Excel batch",
+    "es": "Lote de Excel"
+  },
+  "画像をコピー": {
+    "en": "Copy image",
+    "es": "Copiar imagen"
+  },
+  "PDF保存": {
+    "en": "Save PDF",
+    "es": "Guardar PDF"
+  },
+  "PNG保存": {
+    "en": "Save PNG",
+    "es": "Guardar PNG"
+  },
+  "コードにする内容": {
+    "en": "QR code content",
+    "es": "Contenido del código QR"
+  },
+  "URL・管理番号・メモなどを入力": {
+    "en": "Enter a URL, an ID or a note",
+    "es": "Escriba una URL, un identificador o una nota"
+  },
+  "文字のレイアウト": {
+    "en": "Caption layout",
+    "es": "Diseño del texto"
+  },
+  "入力内容をQRコードの下に表示": {
+    "en": "Show the content below the QR code",
+    "es": "Mostrar el contenido debajo del código QR"
+  },
+  "ファイルから選択…": {
+    "en": "Choose font file…",
+    "es": "Elegir archivo de fuente…"
+  },
+  "中央": {
+    "en": "Center",
+    "es": "Centro"
+  },
+  "左揃え": {
+    "en": "Left",
+    "es": "Izquierda"
+  },
+  "右揃え": {
+    "en": "Right",
+    "es": "Derecha"
+  },
+  "自動": {
+    "en": "Auto",
+    "es": "Automático"
+  },
+  "書体": {
+    "en": "Font",
+    "es": "Fuente"
+  },
+  "文字サイズ (8～512 px)": {
+    "en": "Font size (8–512 px)",
+    "es": "Tamaño de letra (8–512 px)"
+  },
+  "揃え方": {
+    "en": "Alignment",
+    "es": "Alineación"
+  },
+  "文字までの間隔 (0～512 px)": {
+    "en": "Caption gap (0–512 px)",
+    "es": "Espacio hasta el texto (0–512 px)"
+  },
+  "文字の行間 (0～512 px)": {
+    "en": "Line spacing (0–512 px)",
+    "es": "Interlineado (0–512 px)"
+  },
+  "QRコードの詳細設定…": {
+    "en": "QR code settings…",
+    "es": "Ajustes del código QR…"
+  },
+  "QRコードの詳細設定": {
+    "en": "QR code settings",
+    "es": "Ajustes del código QR"
+  },
+  "誤り訂正レベル": {
+    "en": "Error correction level",
+    "es": "Nivel de corrección de errores"
+  },
+  "型番": {
+    "en": "QR version",
+    "es": "Versión del código QR"
+  },
+  "周囲の白い余白（セル）": {
+    "en": "Quiet zone (modules)",
+    "es": "Margen blanco (módulos)"
+  },
+  "汚れやすいラベルにはQ・Hが候補です。割合はコードワードの復元能力の目安です。型番を自動にすると、入力が収まる最小の型番を選びます。周囲の白い余白はコードの全周に付き、文字までの間隔はその下に追加されます。": {
+    "en": "For labels exposed to dirt, consider Q or H. Percentages indicate approximate codeword recovery. Auto selects the smallest version that fits your content. The quiet zone surrounds the code. The caption gap adds space below that zone.",
+    "es": "Para etiquetas expuestas a la suciedad, considere Q o H. Los porcentajes indican la recuperación aproximada de palabras de código. El modo automático elige la versión más pequeña que admite el contenido. El margen blanco rodea el código. El espacio hasta el texto se añade debajo de ese margen."
+  },
+  "閉じる": {
+    "en": "Close",
+    "es": "Cerrar"
+  },
+  "文字サイズ": {
+    "en": "Font size",
+    "es": "Tamaño de letra"
+  },
+  "文字の行間": {
+    "en": "Line spacing",
+    "es": "Interlineado"
+  },
+  "文字までの間隔": {
+    "en": "Caption gap",
+    "es": "Espacio hasta el texto"
+  },
+  "設定を確認してください": {
+    "en": "Check the settings",
+    "es": "Revise los ajustes"
+  },
+  "フォント": {
+    "en": "Font",
+    "es": "Fuente"
+  },
+  "フォントを開けません": {
+    "en": "Cannot open font",
+    "es": "No se pudo abrir la fuente"
+  },
+  "プレビュー": {
+    "en": "Preview",
+    "es": "Vista previa"
+  },
+  "ここにQRコードが表示されます": {
+    "en": "Your QR code will appear here",
+    "es": "Aquí aparecerá su código QR"
+  },
+  "コピーしました。Ctrl + V で貼り付け": {
+    "en": "Copied. Press Ctrl + V to paste.",
+    "es": "Imagen copiada. Pulse Ctrl + V para pegarla."
+  },
+  "保存しました": {
+    "en": "Saved",
+    "es": "Archivo guardado"
+  },
+  "出力できませんでした": {
+    "en": "Export failed",
+    "es": "No se pudo exportar"
+  },
+  "表の区切りを読み取れません。Excelからセル範囲をコピーし直してください。": {
+    "en": "Could not read the table. Copy the cell range from Excel again.",
+    "es": "No se pudo leer la tabla. Vuelva a copiar el rango de celdas desde Excel."
+  },
+  "文字の入ったセルをコピーしてください。": {
+    "en": "Copy cells that contain text.",
+    "es": "Copie celdas que contengan texto."
+  },
+  "保存形式には .zip または .pdf を選んでください。": {
+    "en": "Choose .zip or .pdf as the output format.",
+    "es": "Elija .zip o .pdf como formato de salida."
+  },
+  "Excelでセル範囲をコピーし、ここで貼り付けてください。各セルを左から右、上から下の順に取り込みます。": {
+    "en": "Copy a cell range in Excel, then paste it here. Cells are imported from left to right, one row at a time.",
+    "es": "Copie un rango de celdas en Excel y péguelo aquí. Las celdas se importan de izquierda a derecha, fila por fila."
+  },
+  "セルを貼り付け（Ctrl + V）": {
+    "en": "Paste cells (Ctrl + V)",
+    "es": "Pegar celdas (Ctrl + V)"
+  },
+  "空セルはスキップします。同じ内容のセルはそれぞれ出力します。": {
+    "en": "Blank cells are skipped. Repeated values produce separate labels.",
+    "es": "Se omiten las celdas vacías. Los valores repetidos generan etiquetas independientes."
+  },
+  "A4の配置": {
+    "en": "A4 grid (cols × rows)",
+    "es": "Cuadrícula A4 (columnas × filas)"
+  },
+  "A4に並べてPDF保存": {
+    "en": "Save A4 sheet PDF",
+    "es": "Guardar hojas A4 en PDF"
+  },
+  "連番PNGをZIP保存": {
+    "en": "Save numbered PNGs as ZIP",
+    "es": "Guardar PNG numerados en ZIP"
+  },
+  "1件1ページでPDF保存": {
+    "en": "Save PDF (one per page)",
+    "es": "Guardar PDF (un código por página)"
+  },
+  "Excelでセルをコピーしてから貼り付けてください。": {
+    "en": "Copy cells in Excel before pasting.",
+    "es": "Copie las celdas en Excel antes de pegarlas."
+  },
+  "取り込めませんでした": {
+    "en": "Import failed",
+    "es": "No se pudo importar"
+  },
+  "保存形式": {
+    "en": "File format",
+    "es": "Formato de archivo"
+  },
+  "保存できませんでした。": {
+    "en": "Save failed.",
+    "es": "No se pudo guardar."
+  },
+  "保存できませんでした": {
+    "en": "Save failed",
+    "es": "No se pudo guardar"
+  },
+  "URLまたは文字を入力してください。": {
+    "en": "Enter a URL or some text.",
+    "es": "Escriba una URL o un texto."
+  },
+  "選択した設定の容量を超えました。型番を自動にするか、内容を短くしてください。": {
+    "en": "The content exceeds the selected capacity. Choose Auto for the QR version or shorten the content.",
+    "es": "El contenido supera la capacidad seleccionada. Elija la versión automática o acorte el contenido."
+  },
+  "画像が縦に長すぎます。改行や文字サイズを減らすか、文字の併記をオフにしてください。": {
+    "en": "The image is too tall. Reduce the line count or font size, or hide the caption.",
+    "es": "La imagen es demasiado alta. Reduzca el número de líneas o el tamaño de letra, u oculte el texto."
+  },
+  "クリップボードを使用中です。少し待って再度お試しください。": {
+    "en": "The clipboard is busy. Wait a moment and try again.",
+    "es": "El portapapeles está ocupado. Espere un momento y vuelva a intentarlo."
+  },
+  "{label}は{low}～{high}の整数で入力してください。": {
+    "en": "{label}: enter a whole number from {low} to {high}.",
+    "es": "{label}: introduzca un número entero entre {low} y {high}."
+  },
+  "{i}件目（{sample}）：{error}": {
+    "en": "Item {i} ({sample}): {error}",
+    "es": "Elemento {i} ({sample}): {error}"
+  },
+  "{i}件目：{error}": {
+    "en": "Item {i}: {error}",
+    "es": "Elemento {i}: {error}"
+  },
+  "{capacity}件／枚　計{pages}枚": {
+    "en": "{capacity}/page · Pages: {pages}",
+    "es": "{capacity}/pág. · Páginas: {pages}"
+  },
+  "ファイル名の末尾を .{ext} にしてください。": {
+    "en": "Use .{ext} at the end of the file name.",
+    "es": "El nombre del archivo debe terminar en .{ext}."
+  },
+  "作成中　{n} / {total} 件": {
+    "en": "Creating {n} / {total}",
+    "es": "Generando {n} de {total}"
+  },
+  "{n}件を保存しました　{name}": {
+    "en": "Saved {n} items to {name}",
+    "es": "Se guardaron {n} elementos en {name}"
+  },
+  "L（約7%）": {
+    "en": "L (≈7%)",
+    "es": "L (≈7%)"
+  },
+  "M（約15%）": {
+    "en": "M (≈15%)",
+    "es": "M (≈15%)"
+  },
+  "Q（約25%）": {
+    "en": "Q (≈25%)",
+    "es": "Q (≈25%)"
+  },
+  "H（約30%）": {
+    "en": "H (≈30%)",
+    "es": "H (≈30%)"
+  },
+  "1　読み取ったときに表示したい内容を入力\nWebページを開くなら https:// から始まるURLを貼り付けます。管理番号、日本語、複数行のメモも入力できます。\n\n2　下に添える文字を整える\n「入力内容をQRコードの下に表示」をオンにします。書体、文字サイズ、揃え方、コードとの間隔、文字の行間を選ぶと、プレビューに反映されます。自動折り返しは見た目だけに適用されます。\n\n3　資料に貼る・保存する\n「画像をコピー」を押し、PowerPointのスライドで Ctrl + V。QRコードと文字が1枚の画像として貼り付けられます。PNGは画像として再利用するとき、PDFはそのまま印刷するときに便利です。\n\nExcelのセルをまとめて使う\nメイン画面で書式を決めて「Excel一括作成」を開きます。Excelでコピーした範囲を貼り付け、一覧で各セルの画像を確認して保存します。A4に並べる場合は列×行を選び、「A4に並べてPDF保存」を押します。\n\n印刷するとき\nコード周囲の白い余白も含めて、縦横比を保って配置してください。配布前に実際の大きさでスマートフォンのカメラを向け、意図した内容が読み取れるか確認してください。": {
+    "en": "1. Enter the content\nPaste a URL starting with https://, an ID or a multiline note. Scanning the code returns the text you enter.\n\n2. Set the caption\nSelect “Show the content below the QR code”. Adjust the font, size, alignment, caption gap and line spacing in the preview. Automatic wrapping affects only the printed caption.\n\n3. Copy or save\nChoose “Copy image” and press Ctrl + V in PowerPoint. The code and caption paste together. Choose PNG for a reusable image or PDF for printing.\n\nCreate a batch from Excel\nSet the style in the main window. Open “Excel batch”, paste a cell range and select a row to preview its label. For a sheet of labels, choose an A4 grid and select “Save A4 sheet PDF”.\n\nPrint a sample\nKeep the white margin and the original proportions. Test the code with a phone at its final printed size before distributing the labels.",
+    "es": "1. Introduzca el contenido\nPegue una URL que empiece por https://, un identificador o una nota de varias líneas. Al escanear el código se obtiene el texto introducido.\n\n2. Ajuste el texto de la etiqueta\nActive «Mostrar el contenido debajo del código QR». Revise la fuente, el tamaño, la alineación, el espacio hasta el texto y el interlineado en la vista previa. El ajuste de línea automático solo afecta al texto visible.\n\n3. Copie o guarde\nSeleccione «Copiar imagen» y pulse Ctrl + V en PowerPoint. El código y el texto se pegan juntos. Elija PNG para reutilizar la imagen o PDF para imprimir.\n\nCree un lote desde Excel\nConfigure el diseño en la ventana principal. Abra «Lote de Excel», pegue un rango de celdas y seleccione una fila para ver la etiqueta. Para imprimir varias etiquetas por hoja, elija una cuadrícula y pulse «Guardar hojas A4 en PDF».\n\nImprima una muestra\nConserve el margen blanco y las proporciones originales. Antes de distribuir las etiquetas, escanee una muestra con el teléfono al tamaño de impresión definitivo."
+  }
+}

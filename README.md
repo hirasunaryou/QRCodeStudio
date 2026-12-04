@@ -1,5 +1,9 @@
 # QR Code Studio
 
+[English](README.en.md) · [Español](README.es.md)
+
+画面右上で **日本語 / English / Español** を切り替えられます。選択した表示言語は次回の起動にも適用されます。
+
 URLや管理番号、日本語のメモをQRコードにして、PowerPointや印刷物に使うためのWindowsデスクトップアプリです。入力した文字をコードの下に添えた状態でコピー・保存できます。
 
 ## Windowsで起動する

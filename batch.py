@@ -1,3 +1,4 @@
+from language import tr
 import csv
 import io
 import os
@@ -13,7 +14,7 @@ from PIL import Image, ImageTk
 from artwork import compose, save_pages, save_a4
 
 
-A4_LAYOUTS = {f"{cols}列 × {rows}行": (cols, rows)
+A4_LAYOUTS = {f"{cols} × {rows}": (cols, rows)
               for cols, rows in [(2, 3), (3, 4), (4, 5), (5, 7), (10, 10)]}
 
 
@@ -23,9 +24,9 @@ def excel_cells(text):
         cells = [cell.replace("\r\n", "\n").replace("\r", "\n")
                  for row in rows for cell in row if cell.strip()]
     except csv.Error as err:
-        raise ValueError("表の区切りを読み取れません。Excelからセル範囲をコピーし直してください。") from err
+        raise ValueError(tr("表の区切りを読み取れません。Excelからセル範囲をコピーし直してください。")) from err
     if not cells:
-        raise ValueError("文字の入ったセルをコピーしてください。")
+        raise ValueError(tr("文字の入ったセルをコピーしてください。"))
     return cells
 
 
@@ -36,7 +37,7 @@ def export_batch(cells, settings, path, progress, grid=None):
             try:
                 image = compose(text, **settings)
             except (ValueError, OSError) as err:
-                raise ValueError(f"{i}件目（{text[:24]}）：{err}") from err
+                raise ValueError(tr("{i}件目（{sample}）：{error}", i=i, sample=text[:24], error=err)) from err
             yield image
             progress(i)
 
@@ -56,7 +57,7 @@ def export_batch(cells, settings, path, progress, grid=None):
                     with archive.open(f"QR-{i:0{digits}d}.png", "w") as entry:
                         image.save(entry, "PNG", dpi=(300, 300))
         else:
-            raise ValueError("保存形式には .zip または .pdf を選んでください。")
+            raise ValueError(tr("保存形式には .zip または .pdf を選んでください。"))
         os.replace(staging, path)
     finally:
         staging.unlink(missing_ok=True)
@@ -68,7 +69,7 @@ class BatchWindow:
         self.cells = []
         self.busy = False
         self.win = tk.Toplevel(parent)
-        self.win.title("Excel一括作成")
+        self.win.title(tr("Excel一括作成"))
         self.win.geometry("760x480")
         self.win.minsize(620, 400)
         self.win.transient(parent)
@@ -76,9 +77,8 @@ class BatchWindow:
         self.win.protocol("WM_DELETE_WINDOW", self.close)
         panel = ttk.Frame(self.win, padding=14)
         panel.pack(fill="both", expand=True)
-        ttk.Label(panel, text="Excelでセル範囲をコピーし、ここで貼り付けてください。"
-                  "各セルを左から右、上から下の順に取り込みます。").pack(anchor="w")
-        self.paste_button = ttk.Button(panel, text="セルを貼り付け（Ctrl + V）", command=self.paste)
+        ttk.Label(panel, wraplength=575, text=tr("Excelでセル範囲をコピーし、ここで貼り付けてください。各セルを左から右、上から下の順に取り込みます。")).pack(anchor="w")
+        self.paste_button = ttk.Button(panel, text=tr("セルを貼り付け（Ctrl + V）"), command=self.paste)
         self.paste_button.pack(anchor="w", pady=8)
         self.win.bind("<Control-v>", self.paste)
         self.paste_button.focus_set()
@@ -94,25 +94,25 @@ class BatchWindow:
         self.items.bind("<<ListboxSelect>>", self.select)
         self.preview.bind("<Configure>", self.draw)
         self.image = self.photo = None
-        self.status = tk.StringVar(value="空セルはスキップします。同じ内容のセルはそれぞれ出力します。")
+        self.status = tk.StringVar(value=tr("空セルはスキップします。同じ内容のセルはそれぞれ出力します。"))
         ttk.Label(panel, textvariable=self.status, wraplength=620).pack(anchor="w", pady=6)
         a4 = ttk.Frame(panel)
         a4.pack(fill="x", pady=(4, 8))
-        ttk.Label(a4, text="A4の配置").pack(side="left")
-        self.layout = tk.StringVar(value="3列 × 4行")
+        ttk.Label(a4, text=tr("A4の配置")).pack(side="left")
+        self.layout = tk.StringVar(value="3 × 4")
         self.layout_box = ttk.Combobox(a4, values=list(A4_LAYOUTS), textvariable=self.layout,
-                                       width=13, state="readonly")
+                                       width=8, state="readonly")
         self.layout_box.pack(side="left", padx=6)
         self.page_info = ttk.Label(a4)
         self.page_info.pack(side="left")
         self.layout_box.bind("<<ComboboxSelected>>", self.page_count)
-        a4_button = ttk.Button(a4, text="A4に並べてPDF保存", state="disabled",
+        a4_button = ttk.Button(a4, text=tr("A4に並べてPDF保存"), state="disabled",
                                command=lambda: self.save("pdf", A4_LAYOUTS[self.layout.get()]))
         a4_button.pack(side="right")
         bar = ttk.Frame(panel)
         bar.pack(fill="x")
         self.buttons = [a4_button]
-        for ext, label in [("zip", "連番PNGをZIP保存"), ("pdf", "1件1ページでPDF保存")]:
+        for ext, label in [("zip", tr("連番PNGをZIP保存")), ("pdf", tr("1件1ページでPDF保存"))]:
             button = ttk.Button(bar, text=label, command=lambda e=ext: self.save(e), state="disabled")
             button.pack(side="right", padx=3)
             self.buttons.append(button)
@@ -123,8 +123,8 @@ class BatchWindow:
         try:
             cells = excel_cells(self.win.clipboard_get())
         except (ValueError, tk.TclError) as err:
-            msg = str(err) if isinstance(err, ValueError) else "Excelでセルをコピーしてから貼り付けてください。"
-            messagebox.showerror("取り込めませんでした", msg, parent=self.win)
+            msg = str(err) if isinstance(err, ValueError) else tr("Excelでセルをコピーしてから貼り付けてください。")
+            messagebox.showerror(tr("取り込めませんでした"), msg, parent=self.win)
             return "break"
         self.cells = cells
         self.page_count()
@@ -144,10 +144,10 @@ class BatchWindow:
         i = selection[0]
         try:
             self.image = compose(self.cells[i], **self.settings)
-            self.status.set(f"{i + 1} / {len(self.cells)} 件　・　{self.image.width} × {self.image.height} px")
+            self.status.set(f"{i + 1} / {len(self.cells)} · {self.image.width} × {self.image.height} px")
         except (ValueError, OSError) as err:
             self.image = None
-            self.status.set(f"{i + 1}件目：{err}")
+            self.status.set(tr("{i}件目：{error}", i=i + 1, error=err))
         self.draw()
 
     def draw(self, *_):
@@ -163,7 +163,7 @@ class BatchWindow:
         cols, rows = A4_LAYOUTS[self.layout.get()]
         capacity = cols * rows
         pages = (len(self.cells) + capacity - 1) // capacity
-        self.page_info.configure(text=f"{capacity}件／枚　計{pages}枚")
+        self.page_info.configure(text=tr("{capacity}件／枚　計{pages}枚", capacity=capacity, pages=pages))
 
     def save(self, ext, grid=None):
         path = filedialog.asksaveasfilename(parent=self.win, defaultextension="." + ext,
@@ -171,13 +171,13 @@ class BatchWindow:
         if not path:
             return
         if Path(path).suffix.lower() != "." + ext:
-            messagebox.showerror("保存形式", f"ファイル名の末尾を .{ext} にしてください。", parent=self.win)
+            messagebox.showerror(tr("保存形式"), tr("ファイル名の末尾を .{ext} にしてください。", ext=ext), parent=self.win)
             return
         self.busy = True
         self.layout_box.configure(state="disabled")
         for button in [self.paste_button, *self.buttons]:
             button.configure(state="disabled")
-        self.status.set(f"作成中　0 / {len(self.cells)} 件")
+        self.status.set(tr("作成中　{n} / {total} 件", n=0, total=len(self.cells)))
         events = queue.Queue()
 
         def worker():
@@ -191,17 +191,17 @@ class BatchWindow:
             while not events.empty():
                 kind, value = events.get_nowait()
                 if kind == "progress":
-                    self.status.set(f"作成中　{value} / {len(self.cells)} 件")
+                    self.status.set(tr("作成中　{n} / {total} 件", n=value, total=len(self.cells)))
                 else:
                     self.busy = False
                     self.layout_box.configure(state="readonly")
                     for button in [self.paste_button, *self.buttons]:
                         button.configure(state="normal")
                     if kind == "error":
-                        self.status.set("保存できませんでした。")
-                        messagebox.showerror("保存できませんでした", value, parent=self.win)
+                        self.status.set(tr("保存できませんでした。"))
+                        messagebox.showerror(tr("保存できませんでした"), value, parent=self.win)
                     else:
-                        self.status.set(f"{len(self.cells)}件を保存しました　{Path(path).name}")
+                        self.status.set(tr("{n}件を保存しました　{name}", n=len(self.cells), name=Path(path).name))
                     return
             self.win.after(100, poll)
 

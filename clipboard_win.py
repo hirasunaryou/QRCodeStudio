@@ -1,3 +1,4 @@
+from language import tr
 import ctypes as ct
 from ctypes import wintypes as w
 from io import BytesIO
@@ -37,7 +38,7 @@ def copy_image(image, owner):
                 break
             time.sleep(0.02)
         else:
-            raise OSError("クリップボードを使用中です。少し待って再度お試しください。")
+            raise OSError(tr("クリップボードを使用中です。少し待って再度お試しください。"))
         try:
             if not user.EmptyClipboard() or not user.SetClipboardData(8, handle):
                 raise ct.WinError(ct.get_last_error())
