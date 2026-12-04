@@ -280,7 +280,11 @@ class Studio:
             self.photo = ImageTk.PhotoImage(thumb)
             canvas.create_image(w // 2, h // 2 + 15, image=self.photo)
         else:
-            canvas.create_text(w // 2, h // 2, text=tr("ここにQRコードが表示されます"), fill="#526775")
+            has_input = bool(self.editor.get("1.0", "end-1c").strip())
+            message = ("入力内容と画面下のメッセージを確認してください。" if has_input else
+                       "左の入力欄にURLや管理番号を貼り付けてください。\nQRコードが表示されたら「画像をコピー」で資料に貼り付けられます。")
+            canvas.create_text(w // 2, h // 2, text=tr(message), fill="#526775",
+                               justify="center", width=max(1, w - 36))
 
     def output(self, kind):
         if self.pending or self.image is None:

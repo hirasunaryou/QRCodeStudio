@@ -8,6 +8,10 @@ URLや管理番号、日本語のメモをQRコードにして、PowerPointや�
 
 ## Windowsで起動する
 
+[Windows用ZIPをダウンロード](https://github.com/hirasunaryou/QRCodeStudio/releases/latest/download/QRCodeStudio-Windows-x64.zip)して「すべて展開」を選び、中の **QRCodeStudio.exe** をダブルクリックします。Windows x64用です。Pythonの準備は不要です。次回も同じファイルから起動できます。
+
+### ソースコードから起動する場合
+
 1. Python 3.12以降を用意します。Windows用Pythonの標準インストールに含まれる pip と Tcl/Tk を使用します。
 2. このページの **Code → Download ZIP** からダウンロードし、ZIPを右クリックして **すべて展開** します。
 3. 展開先の **Start.bat** をダブルクリックします。初回はインターネットから必要なライブラリを取得するため、起動画面が出るまで少し待ちます。次回も同じファイルで起動できます。

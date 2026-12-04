@@ -131,10 +131,6 @@
     "en": "Preview",
     "es": "Vista previa"
   },
-  "ここにQRコードが表示されます": {
-    "en": "Your QR code will appear here",
-    "es": "Aquí aparecerá su código QR"
-  },
   "コピーしました。Ctrl + V で貼り付け": {
     "en": "Copied. Press Ctrl + V to paste.",
     "es": "Imagen copiada. Pulse Ctrl + V para pegarla."
@@ -270,5 +266,13 @@
   "1　読み取ったときに表示したい内容を入力\nWebページを開くなら https:// から始まるURLを貼り付けます。管理番号、日本語、複数行のメモも入力できます。\n\n2　下に添える文字を整える\n「入力内容をQRコードの下に表示」をオンにします。書体、文字サイズ、揃え方、コードとの間隔、文字の行間を選ぶと、プレビューに反映されます。自動折り返しは見た目だけに適用されます。\n\n3　資料に貼る・保存する\n「画像をコピー」を押し、PowerPointのスライドで Ctrl + V。QRコードと文字が1枚の画像として貼り付けられます。PNGは画像として再利用するとき、PDFはそのまま印刷するときに便利です。\n\nExcelのセルをまとめて使う\nメイン画面で書式を決めて「Excel一括作成」を開きます。Excelでコピーした範囲を貼り付け、一覧で各セルの画像を確認して保存します。A4に並べる場合は列×行を選び、「A4に並べてPDF保存」を押します。\n\n印刷するとき\nコード周囲の白い余白も含めて、縦横比を保って配置してください。配布前に実際の大きさでスマートフォンのカメラを向け、意図した内容が読み取れるか確認してください。": {
     "en": "1. Enter the content\nPaste a URL starting with https://, an ID or a multiline note. Scanning the code returns the text you enter.\n\n2. Set the caption\nSelect “Show the content below the QR code”. Adjust the font, size, alignment, caption gap and line spacing in the preview. Automatic wrapping affects only the printed caption.\n\n3. Copy or save\nChoose “Copy image” and press Ctrl + V in PowerPoint. The code and caption paste together. Choose PNG for a reusable image or PDF for printing.\n\nCreate a batch from Excel\nSet the style in the main window. Open “Excel batch”, paste a cell range and select a row to preview its label. For a sheet of labels, choose an A4 grid and select “Save A4 sheet PDF”.\n\nPrint a sample\nKeep the white margin and the original proportions. Test the code with a phone at its final printed size before distributing the labels.",
     "es": "1. Introduzca el contenido\nPegue una URL que empiece por https://, un identificador o una nota de varias líneas. Al escanear el código se obtiene el texto introducido.\n\n2. Ajuste el texto de la etiqueta\nActive «Mostrar el contenido debajo del código QR». Revise la fuente, el tamaño, la alineación, el espacio hasta el texto y el interlineado en la vista previa. El ajuste de línea automático solo afecta al texto visible.\n\n3. Copie o guarde\nSeleccione «Copiar imagen» y pulse Ctrl + V en PowerPoint. El código y el texto se pegan juntos. Elija PNG para reutilizar la imagen o PDF para imprimir.\n\nCree un lote desde Excel\nConfigure el diseño en la ventana principal. Abra «Lote de Excel», pegue un rango de celdas y seleccione una fila para ver la etiqueta. Para imprimir varias etiquetas por hoja, elija una cuadrícula y pulse «Guardar hojas A4 en PDF».\n\nImprima una muestra\nConserve el margen blanco y las proporciones originales. Antes de distribuir las etiquetas, escanee una muestra con el teléfono al tamaño de impresión definitivo."
+  },
+  "入力内容と画面下のメッセージを確認してください。": {
+    "en": "Check your input and the message at the bottom of the window.",
+    "es": "Revise el contenido y el mensaje en la parte inferior de la ventana."
+  },
+  "左の入力欄にURLや管理番号を貼り付けてください。\nQRコードが表示されたら「画像をコピー」で資料に貼り付けられます。": {
+    "en": "Paste a URL or an ID in the box on the left.\nWhen your QR code appears, choose “Copy image” to paste it into a document.",
+    "es": "Pegue una URL o un identificador en el cuadro de la izquierda.\nCuando aparezca el código QR, pulse «Copiar imagen» para pegarlo en un documento."
   }
 }

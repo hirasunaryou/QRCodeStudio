@@ -6,6 +6,10 @@ Cree etiquetas con códigos QR para presentaciones, documentos e impresión. La 
 
 ## Primer inicio en Windows
 
+[Descargue el ZIP para Windows](https://github.com/hirasunaryou/QRCodeStudio/releases/latest/download/QRCodeStudio-Windows-x64.zip), seleccione **Extraer todo** y haga doble clic en **QRCodeStudio.exe**. El paquete para Windows x64 incluye Python y sus dependencias. Seleccione **Español** en la esquina superior derecha.
+
+### Ejecutar desde el código fuente
+
 1. Instale Python 3.12 o posterior con pip y Tcl/Tk.
 2. Descargue el ZIP del repositorio, seleccione **Extraer todo** y haga doble clic en **Start.bat** dentro de la carpeta extraída. El primer inicio requiere conexión a Internet para instalar las dependencias.
 3. Seleccione **Español** en el menú de la esquina superior derecha. La aplicación recordará su elección.
