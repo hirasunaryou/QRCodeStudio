@@ -3,6 +3,8 @@ from math import ceil
 
 from PIL import Image, ImageDraw, ImageFont
 from reportlab.graphics.barcode import qrencoder as qr
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 
@@ -47,7 +49,7 @@ def wrap(text, font, width):
     return lines
 
 
-def compose(text, show, font_path, size, alignment, gap, correction="M", border=4, fixed_version=0):
+def compose(text, show, font_path, size, alignment, gap, correction="M", border=4, fixed_version=0, line_gap=None):
     cells = matrix(text, correction, fixed_version)
     scale = 960 // (len(cells) + 2 * border)
     side = scale * (len(cells) + 2 * border)
@@ -55,8 +57,9 @@ def compose(text, show, font_path, size, alignment, gap, correction="M", border=
     if show:
         font = ImageFont.truetype(font_path, size)
         lines = wrap(text, font, side - 64)
-        step = sum(font.getmetrics()) + ceil(size * 0.15)
-        height += gap + step * len(lines) + 24
+        default_gap = ceil(size * 0.15)
+        step = sum(font.getmetrics()) + (default_gap if line_gap is None else line_gap)
+        height += gap + step * (len(lines) - 1) + sum(font.getmetrics()) + default_gap + 24
         if height > 16000:
             raise ValueError("画像が縦に長すぎます。改行や文字サイズを減らすか、文字の併記をオフにしてください。")
     image = Image.new("RGB", (side, height), "white")
@@ -86,4 +89,24 @@ def save_pages(images, path):
         pdf.setPageSize((width, height))
         pdf.drawImage(ImageReader(image), 0, 0, width=width, height=height)
         pdf.showPage()
+    pdf.save()
+
+def save_a4(images, path, columns, rows):
+    width, height = A4
+    margin, gutter = 10 * mm, 2 * mm
+    cell_w = (width - 2 * margin - (columns - 1) * gutter) / columns
+    cell_h = (height - 2 * margin - (rows - 1) * gutter) / rows
+    capacity = columns * rows
+    pdf = Canvas(str(path), pagesize=A4)
+    pdf.setTitle("QR Code Studio - A4")
+    for index, image in enumerate(images):
+        slot = index % capacity
+        if index and slot == 0:
+            pdf.showPage()
+        row, col = divmod(slot, columns)
+        scale = min(cell_w / image.width, cell_h / image.height)
+        w, h = image.width * scale, image.height * scale
+        x = margin + col * (cell_w + gutter) + (cell_w - w) / 2
+        y = height - margin - row * (cell_h + gutter) - (cell_h + h) / 2
+        pdf.drawImage(ImageReader(image), x, y, width=w, height=h)
     pdf.save()

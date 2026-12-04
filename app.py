@@ -16,13 +16,13 @@ HELP = """1　読み取ったときに表示したい内容を入力
 Webページを開くなら https:// から始まるURLを貼り付けます。管理番号、日本語、複数行のメモも入力できます。
 
 2　下に添える文字を整える
-「入力内容をQRコードの下に表示」をオンにします。書体、文字サイズ、揃え方と間隔を選ぶと、プレビューに反映されます。自動折り返しは見た目だけに適用されます。
+「入力内容をQRコードの下に表示」をオンにします。書体、文字サイズ、揃え方、コードとの間隔、文字の行間を選ぶと、プレビューに反映されます。自動折り返しは見た目だけに適用されます。
 
 3　資料に貼る・保存する
 「画像をコピー」を押し、PowerPointのスライドで Ctrl + V。QRコードと文字が1枚の画像として貼り付けられます。PNGは画像として再利用するとき、PDFはそのまま印刷するときに便利です。
 
 Excelのセルをまとめて使う
-メイン画面で書式を決めて「Excel一括作成」を開きます。Excelでコピーした範囲を貼り付け、一覧で各セルの画像を確認して保存します。
+メイン画面で書式を決めて「Excel一括作成」を開きます。Excelでコピーした範囲を貼り付け、一覧で各セルの画像を確認して保存します。A4に並べる場合は列×行を選び、「A4に並べてPDF保存」を押します。
 
 印刷するとき
 コード周囲の白い余白も含めて、縦横比を保って配置してください。配布前に実際の大きさでスマートフォンのカメラを向け、意図した内容が読み取れるか確認してください。"""
@@ -76,7 +76,7 @@ class Studio:
         left = tk.Frame(root, bg=PAPER, padx=20, pady=14)
         left.pack(side="left", fill="y", padx=(14, 0), pady=14)
         self.heading(left, "コードにする内容")
-        self.editor = tk.Text(left, width=32, height=5, wrap="char", relief="solid",
+        self.editor = tk.Text(left, width=32, height=4, wrap="char", relief="solid",
                               bd=1, padx=9, pady=8, undo=True, fg=INK)
         self.editor.pack(fill="x", pady=(8, 4))
         tk.Label(left, text="URL・管理番号・メモなどを入力", fg="#526775", bg=PAPER).pack(anchor="w")
@@ -93,16 +93,22 @@ class Studio:
         self.size = tk.StringVar(value="36")
         self.align = tk.StringVar(value="中央")
         self.gap = tk.StringVar(value="8")
+        self.line_gap = tk.StringVar(value="自動")
         self.correction = tk.StringVar(value="M（約15%）")
         self.version = tk.StringVar(value="自動")
         self.border = tk.StringVar(value="4")
         self.controls = []
         rows = [("書体", self.font, [*self.fonts, self.custom]), ("文字サイズ (8～512 px)", self.size, (8, 512)),
-                ("揃え方", self.align, ("左揃え", "中央", "右揃え")), ("文字までの間隔 (0～512 px)", self.gap, (0, 512))]
+                ("揃え方", self.align, ("左揃え", "中央", "右揃え")), ("文字までの間隔 (0～512 px)", self.gap, (0, 512)),
+                ("文字の行間 (0～512 px)", self.line_gap, ("自動", 0, 4, 8, 16, 32, 64, 128, 256, 512))]
         for i, (label, var, choices) in enumerate(rows):
             tk.Label(form, text=label, bg=PAPER, fg=INK).grid(row=i, column=0, sticky="w", pady=3)
             if i in (1, 3):
                 box = ttk.Spinbox(form, textvariable=var, from_=choices[0], to=choices[1], width=16)
+                var.trace_add("write", self.schedule)
+            elif var is self.line_gap:
+                box = ttk.Combobox(form, textvariable=var, values=choices, width=16)
+                self.line_gap_box = box
                 var.trace_add("write", self.schedule)
             else:
                 box = ttk.Combobox(form, textvariable=var, values=choices, width=16, state="readonly")
@@ -149,6 +155,7 @@ class Studio:
         show = self.show.get()
         return dict(show=show, font_path=self.fonts.get(self.font.get(), ""),
                     size=number(self.size, "文字サイズ", 8, 512) if show else 36,
+                    line_gap=number(self.line_gap, "文字の行間", 0, 512) if show and self.line_gap.get() != "自動" else None,
                     alignment=self.align.get(), gap=number(self.gap, "文字までの間隔", 0, 512) if show else 0,
                     correction=self.correction.get()[0], border=int(self.border.get()),
                     fixed_version=0 if self.version.get() == "自動" else int(self.version.get()))
@@ -207,7 +214,7 @@ class Studio:
         self.pending = None
         self.image = None
         for box in self.controls:
-            enabled = "normal" if isinstance(box, ttk.Spinbox) else "readonly"
+            enabled = "normal" if isinstance(box, ttk.Spinbox) or box is self.line_gap_box else "readonly"
             box.configure(state=enabled if self.show.get() else "disabled")
         try:
             self.image = compose(self.editor.get("1.0", "end-1c"), **self.settings())

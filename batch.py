@@ -10,7 +10,11 @@ from tkinter import filedialog, messagebox, ttk
 from zipfile import ZipFile
 
 from PIL import Image, ImageTk
-from artwork import compose, save_pages
+from artwork import compose, save_pages, save_a4
+
+
+A4_LAYOUTS = {f"{cols}列 × {rows}行": (cols, rows)
+              for cols, rows in [(2, 3), (3, 4), (4, 5), (5, 7), (10, 10)]}
 
 
 def excel_cells(text):
@@ -25,7 +29,7 @@ def excel_cells(text):
     return cells
 
 
-def export_batch(cells, settings, path, progress):
+def export_batch(cells, settings, path, progress, grid=None):
     path = Path(path)
     def images():
         for i, text in enumerate(cells, 1):
@@ -41,7 +45,10 @@ def export_batch(cells, settings, path, progress):
         staging = Path(tmp.name)
     try:
         if path.suffix.lower() == ".pdf":
-            save_pages(images(), staging)
+            if grid:
+                save_a4(images(), staging, *grid)
+            else:
+                save_pages(images(), staging)
         elif path.suffix.lower() == ".zip":
             with ZipFile(staging, "w") as archive:
                 digits = max(3, len(str(len(cells))))
@@ -89,10 +96,23 @@ class BatchWindow:
         self.image = self.photo = None
         self.status = tk.StringVar(value="空セルはスキップします。同じ内容のセルはそれぞれ出力します。")
         ttk.Label(panel, textvariable=self.status, wraplength=620).pack(anchor="w", pady=6)
+        a4 = ttk.Frame(panel)
+        a4.pack(fill="x", pady=(4, 8))
+        ttk.Label(a4, text="A4の配置").pack(side="left")
+        self.layout = tk.StringVar(value="3列 × 4行")
+        self.layout_box = ttk.Combobox(a4, values=list(A4_LAYOUTS), textvariable=self.layout,
+                                       width=13, state="readonly")
+        self.layout_box.pack(side="left", padx=6)
+        self.page_info = ttk.Label(a4)
+        self.page_info.pack(side="left")
+        self.layout_box.bind("<<ComboboxSelected>>", self.page_count)
+        a4_button = ttk.Button(a4, text="A4に並べてPDF保存", state="disabled",
+                               command=lambda: self.save("pdf", A4_LAYOUTS[self.layout.get()]))
+        a4_button.pack(side="right")
         bar = ttk.Frame(panel)
         bar.pack(fill="x")
-        self.buttons = []
-        for ext, label in [("zip", "連番PNGをZIP保存"), ("pdf", "全件をPDF保存")]:
+        self.buttons = [a4_button]
+        for ext, label in [("zip", "連番PNGをZIP保存"), ("pdf", "1件1ページでPDF保存")]:
             button = ttk.Button(bar, text=label, command=lambda e=ext: self.save(e), state="disabled")
             button.pack(side="right", padx=3)
             self.buttons.append(button)
@@ -107,6 +127,7 @@ class BatchWindow:
             messagebox.showerror("取り込めませんでした", msg, parent=self.win)
             return "break"
         self.cells = cells
+        self.page_count()
         self.items.delete(0, "end")
         for i, cell in enumerate(cells, 1):
             self.items.insert("end", f"{i:03}　{' '.join(cell.splitlines())[:60]}")
@@ -138,15 +159,22 @@ class BatchWindow:
             self.photo = ImageTk.PhotoImage(thumb)
             self.preview.create_image(w // 2, h // 2, image=self.photo)
 
-    def save(self, ext):
+    def page_count(self, *_):
+        cols, rows = A4_LAYOUTS[self.layout.get()]
+        capacity = cols * rows
+        pages = (len(self.cells) + capacity - 1) // capacity
+        self.page_info.configure(text=f"{capacity}件／枚　計{pages}枚")
+
+    def save(self, ext, grid=None):
         path = filedialog.asksaveasfilename(parent=self.win, defaultextension="." + ext,
-                                            initialfile="QR-Codes." + ext, filetypes=[(ext.upper(), "*." + ext)])
+                                            initialfile=("QR-Codes-A4." if grid else "QR-Codes.") + ext, filetypes=[(ext.upper(), "*." + ext)])
         if not path:
             return
         if Path(path).suffix.lower() != "." + ext:
             messagebox.showerror("保存形式", f"ファイル名の末尾を .{ext} にしてください。", parent=self.win)
             return
         self.busy = True
+        self.layout_box.configure(state="disabled")
         for button in [self.paste_button, *self.buttons]:
             button.configure(state="disabled")
         self.status.set(f"作成中　0 / {len(self.cells)} 件")
@@ -154,7 +182,7 @@ class BatchWindow:
 
         def worker():
             try:
-                export_batch(self.cells, self.settings, path, lambda n: events.put(("progress", n)))
+                export_batch(self.cells, self.settings, path, lambda n: events.put(("progress", n)), grid)
                 events.put(("done", None))
             except Exception as err:
                 events.put(("error", str(err)))
@@ -166,6 +194,7 @@ class BatchWindow:
                     self.status.set(f"作成中　{value} / {len(self.cells)} 件")
                 else:
                     self.busy = False
+                    self.layout_box.configure(state="readonly")
                     for button in [self.paste_button, *self.buttons]:
                         button.configure(state="normal")
                     if kind == "error":
