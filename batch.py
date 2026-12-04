@@ -1,0 +1,184 @@
+import csv
+import io
+import os
+import queue
+import tempfile
+import threading
+import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+from zipfile import ZipFile
+
+from PIL import Image, ImageTk
+from artwork import compose, save_pages
+
+
+def excel_cells(text):
+    try:
+        rows = csv.reader(io.StringIO(text, newline=""), dialect="excel-tab", strict=True)
+        cells = [cell.replace("\r\n", "\n").replace("\r", "\n")
+                 for row in rows for cell in row if cell.strip()]
+    except csv.Error as err:
+        raise ValueError("表の区切りを読み取れません。Excelからセル範囲をコピーし直してください。") from err
+    if not cells:
+        raise ValueError("文字の入ったセルをコピーしてください。")
+    return cells
+
+
+def export_batch(cells, settings, path, progress):
+    path = Path(path)
+    def images():
+        for i, text in enumerate(cells, 1):
+            try:
+                image = compose(text, **settings)
+            except (ValueError, OSError) as err:
+                raise ValueError(f"{i}件目（{text[:24]}）：{err}") from err
+            yield image
+            progress(i)
+
+    # Replace the destination only after every page or ZIP entry is complete.
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        staging = Path(tmp.name)
+    try:
+        if path.suffix.lower() == ".pdf":
+            save_pages(images(), staging)
+        elif path.suffix.lower() == ".zip":
+            with ZipFile(staging, "w") as archive:
+                digits = max(3, len(str(len(cells))))
+                for i, image in enumerate(images(), 1):
+                    with archive.open(f"QR-{i:0{digits}d}.png", "w") as entry:
+                        image.save(entry, "PNG", dpi=(300, 300))
+        else:
+            raise ValueError("保存形式には .zip または .pdf を選んでください。")
+        os.replace(staging, path)
+    finally:
+        staging.unlink(missing_ok=True)
+
+
+class BatchWindow:
+    def __init__(self, parent, settings):
+        self.settings = settings
+        self.cells = []
+        self.busy = False
+        self.win = tk.Toplevel(parent)
+        self.win.title("Excel一括作成")
+        self.win.geometry("760x480")
+        self.win.minsize(620, 400)
+        self.win.transient(parent)
+        self.win.grab_set()
+        self.win.protocol("WM_DELETE_WINDOW", self.close)
+        panel = ttk.Frame(self.win, padding=14)
+        panel.pack(fill="both", expand=True)
+        ttk.Label(panel, text="Excelでセル範囲をコピーし、ここで貼り付けてください。"
+                  "各セルを左から右、上から下の順に取り込みます。").pack(anchor="w")
+        self.paste_button = ttk.Button(panel, text="セルを貼り付け（Ctrl + V）", command=self.paste)
+        self.paste_button.pack(anchor="w", pady=8)
+        self.win.bind("<Control-v>", self.paste)
+        self.paste_button.focus_set()
+        middle = ttk.Frame(panel)
+        middle.pack(fill="both", expand=True)
+        scroll = ttk.Scrollbar(middle)
+        self.items = tk.Listbox(middle, width=26, exportselection=False, yscrollcommand=scroll.set)
+        scroll.configure(command=self.items.yview)
+        self.items.pack(side="left", fill="y")
+        scroll.pack(side="left", fill="y")
+        self.preview = tk.Canvas(middle, background="#e8efee", highlightthickness=0)
+        self.preview.pack(side="left", fill="both", expand=True, padx=(8, 0))
+        self.items.bind("<<ListboxSelect>>", self.select)
+        self.preview.bind("<Configure>", self.draw)
+        self.image = self.photo = None
+        self.status = tk.StringVar(value="空セルはスキップします。同じ内容のセルはそれぞれ出力します。")
+        ttk.Label(panel, textvariable=self.status, wraplength=620).pack(anchor="w", pady=6)
+        bar = ttk.Frame(panel)
+        bar.pack(fill="x")
+        self.buttons = []
+        for ext, label in [("zip", "連番PNGをZIP保存"), ("pdf", "全件をPDF保存")]:
+            button = ttk.Button(bar, text=label, command=lambda e=ext: self.save(e), state="disabled")
+            button.pack(side="right", padx=3)
+            self.buttons.append(button)
+
+    def paste(self, *_):
+        if self.busy:
+            return "break"
+        try:
+            cells = excel_cells(self.win.clipboard_get())
+        except (ValueError, tk.TclError) as err:
+            msg = str(err) if isinstance(err, ValueError) else "Excelでセルをコピーしてから貼り付けてください。"
+            messagebox.showerror("取り込めませんでした", msg, parent=self.win)
+            return "break"
+        self.cells = cells
+        self.items.delete(0, "end")
+        for i, cell in enumerate(cells, 1):
+            self.items.insert("end", f"{i:03}　{' '.join(cell.splitlines())[:60]}")
+        self.items.selection_set(0)
+        self.select()
+        for button in self.buttons:
+            button.configure(state="normal")
+        return "break"
+
+    def select(self, *_):
+        selection = self.items.curselection()
+        if not selection or self.busy:
+            return
+        i = selection[0]
+        try:
+            self.image = compose(self.cells[i], **self.settings)
+            self.status.set(f"{i + 1} / {len(self.cells)} 件　・　{self.image.width} × {self.image.height} px")
+        except (ValueError, OSError) as err:
+            self.image = None
+            self.status.set(f"{i + 1}件目：{err}")
+        self.draw()
+
+    def draw(self, *_):
+        self.preview.delete("all")
+        if self.image:
+            w, h = self.preview.winfo_width(), self.preview.winfo_height()
+            thumb = self.image.copy()
+            thumb.thumbnail((max(1, w - 24), max(1, h - 24)), Image.Resampling.LANCZOS)
+            self.photo = ImageTk.PhotoImage(thumb)
+            self.preview.create_image(w // 2, h // 2, image=self.photo)
+
+    def save(self, ext):
+        path = filedialog.asksaveasfilename(parent=self.win, defaultextension="." + ext,
+                                            initialfile="QR-Codes." + ext, filetypes=[(ext.upper(), "*." + ext)])
+        if not path:
+            return
+        if Path(path).suffix.lower() != "." + ext:
+            messagebox.showerror("保存形式", f"ファイル名の末尾を .{ext} にしてください。", parent=self.win)
+            return
+        self.busy = True
+        for button in [self.paste_button, *self.buttons]:
+            button.configure(state="disabled")
+        self.status.set(f"作成中　0 / {len(self.cells)} 件")
+        events = queue.Queue()
+
+        def worker():
+            try:
+                export_batch(self.cells, self.settings, path, lambda n: events.put(("progress", n)))
+                events.put(("done", None))
+            except Exception as err:
+                events.put(("error", str(err)))
+
+        def poll():
+            while not events.empty():
+                kind, value = events.get_nowait()
+                if kind == "progress":
+                    self.status.set(f"作成中　{value} / {len(self.cells)} 件")
+                else:
+                    self.busy = False
+                    for button in [self.paste_button, *self.buttons]:
+                        button.configure(state="normal")
+                    if kind == "error":
+                        self.status.set("保存できませんでした。")
+                        messagebox.showerror("保存できませんでした", value, parent=self.win)
+                    else:
+                        self.status.set(f"{len(self.cells)}件を保存しました　{Path(path).name}")
+                    return
+            self.win.after(100, poll)
+
+        threading.Thread(target=worker, daemon=True).start()
+        self.win.after(100, poll)
+
+    def close(self):
+        if not self.busy:
+            self.win.destroy()

@@ -6,6 +6,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from PIL import Image, ImageFont, ImageTk
 from artwork import compose, save_pdf
+from batch import BatchWindow
 
 INK = "#152c3b"
 TEAL = "#09685e"
@@ -19,6 +20,9 @@ Webページを開くなら https:// から始まるURLを貼り付けます。�
 
 3　資料に貼る・保存する
 「画像をコピー」を押し、PowerPointのスライドで Ctrl + V。QRコードと文字が1枚の画像として貼り付けられます。PNGは画像として再利用するとき、PDFはそのまま印刷するときに便利です。
+
+Excelのセルをまとめて使う
+メイン画面で書式を決めて「Excel一括作成」を開きます。Excelでコピーした範囲を貼り付け、一覧で各セルの画像を確認して保存します。
 
 印刷するとき
 コード周囲の白い余白も含めて、縦横比を保って配置してください。配布前に実際の大きさでスマートフォンのカメラを向け、意図した内容が読み取れるか確認してください。"""
@@ -54,6 +58,8 @@ class Studio:
                  font=("Segoe UI", 19, "bold")).pack(side="left")
         self.button(header, "使い方", self.help, "#294353", PAPER).pack(side="right")
 
+        self.button(header, "Excel一括作成", self.batch, TEAL, PAPER).pack(side="right", padx=8)
+
         bar = tk.Frame(root, bg=PAPER, padx=18, pady=12)
         bar.pack(side="bottom", fill="x")
         self.status = tk.StringVar()
@@ -87,15 +93,23 @@ class Studio:
         self.size = tk.StringVar(value="36")
         self.align = tk.StringVar(value="中央")
         self.gap = tk.StringVar(value="8")
+        self.correction = tk.StringVar(value="M（約15%）")
+        self.version = tk.StringVar(value="自動")
+        self.border = tk.StringVar(value="4")
         self.controls = []
-        rows = [("書体", self.font, [*self.fonts, self.custom]), ("文字サイズ (px)", self.size, (18, 24, 30, 36, 48, 60, 72)),
-                ("揃え方", self.align, ("左揃え", "中央", "右揃え")), ("下余白との間隔 (px)", self.gap, (0, 8, 16, 32, 48, 64))]
+        rows = [("書体", self.font, [*self.fonts, self.custom]), ("文字サイズ (8～512 px)", self.size, (8, 512)),
+                ("揃え方", self.align, ("左揃え", "中央", "右揃え")), ("文字までの間隔 (0～512 px)", self.gap, (0, 512))]
         for i, (label, var, choices) in enumerate(rows):
             tk.Label(form, text=label, bg=PAPER, fg=INK).grid(row=i, column=0, sticky="w", pady=3)
-            box = ttk.Combobox(form, textvariable=var, values=choices, width=16, state="readonly")
+            if i in (1, 3):
+                box = ttk.Spinbox(form, textvariable=var, from_=choices[0], to=choices[1], width=16)
+                var.trace_add("write", self.schedule)
+            else:
+                box = ttk.Combobox(form, textvariable=var, values=choices, width=16, state="readonly")
             box.grid(row=i, column=1, sticky="ew", padx=(8, 0), pady=3)
             box.bind("<<ComboboxSelected>>", self.choose_font if i == 0 else self.schedule)
             self.controls.append(box)
+        self.button(left, "QRコードの詳細設定…", self.details, SURFACE, INK).pack(anchor="w", pady=(9, 0))
         self.previous_font = self.font.get()
         self.image = self.photo = self.pending = None
         self.preview = tk.Canvas(root, bg=SURFACE, highlightthickness=0)
@@ -104,6 +118,46 @@ class Studio:
         self.editor.bind("<<Modified>>", self.edited)
         self.editor.focus_set()
         self.refresh()
+
+    def details(self):
+        win = tk.Toplevel(self.root)
+        win.title("QRコードの詳細設定")
+        win.transient(self.root)
+        win.grab_set()
+        panel = ttk.Frame(win, padding=16)
+        panel.pack()
+        rows = [("誤り訂正レベル", self.correction, ("L（約7%）", "M（約15%）", "Q（約25%）", "H（約30%）")),
+                ("型番", self.version, ("自動", *range(1, 41))),
+                ("周囲の白い余白（セル）", self.border, range(4, 17))]
+        for i, (label, var, values) in enumerate(rows):
+            ttk.Label(panel, text=label).grid(row=i, column=0, sticky="w", pady=5)
+            field = ttk.Combobox(panel, values=list(values), textvariable=var, state="readonly", width=15)
+            field.grid(row=i, column=1)
+            field.bind("<<ComboboxSelected>>", self.schedule)
+        ttk.Label(panel, wraplength=330, text="汚れやすいラベルにはQ・Hが候補です。"
+                  "割合はコードワードの復元能力の目安です。型番を自動にすると、入力が収まる最小の型番を選びます。"
+                  "周囲の白い余白はコードの全周に付き、文字までの間隔はその下に追加されます。").grid(
+                      row=3, column=0, columnspan=2, pady=10)
+        ttk.Button(panel, text="閉じる", command=win.destroy).grid(row=4, columnspan=2)
+
+    def settings(self):
+        def number(var, label, low, high):
+            raw = var.get()
+            if not raw.isascii() or not raw.isdecimal() or len(raw) > 4 or not low <= int(raw) <= high:
+                raise ValueError(f"{label}は{low}～{high}の整数で入力してください。")
+            return int(raw)
+        show = self.show.get()
+        return dict(show=show, font_path=self.fonts.get(self.font.get(), ""),
+                    size=number(self.size, "文字サイズ", 8, 512) if show else 36,
+                    alignment=self.align.get(), gap=number(self.gap, "文字までの間隔", 0, 512) if show else 0,
+                    correction=self.correction.get()[0], border=int(self.border.get()),
+                    fixed_version=0 if self.version.get() == "自動" else int(self.version.get()))
+
+    def batch(self):
+        try:
+            BatchWindow(self.root, self.settings())
+        except ValueError as err:
+            messagebox.showerror("設定を確認してください", str(err))
 
     def heading(self, parent, text):
         tk.Label(parent, text=text, bg=PAPER, fg=INK, font=("Yu Gothic UI", 13, "bold")).pack(anchor="w")
@@ -153,11 +207,10 @@ class Studio:
         self.pending = None
         self.image = None
         for box in self.controls:
-            box.configure(state="readonly" if self.show.get() else "disabled")
+            enabled = "normal" if isinstance(box, ttk.Spinbox) else "readonly"
+            box.configure(state=enabled if self.show.get() else "disabled")
         try:
-            self.image = compose(self.editor.get("1.0", "end-1c"), self.show.get(),
-                                 self.fonts.get(self.font.get(), ""), int(self.size.get()),
-                                 self.align.get(), int(self.gap.get()))
+            self.image = compose(self.editor.get("1.0", "end-1c"), **self.settings())
             self.status.set(f"{self.image.width} × {self.image.height} px")
         except (ValueError, OSError) as err:
             self.status.set(str(err))

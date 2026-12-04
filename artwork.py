@@ -7,20 +7,21 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 
 
-@lru_cache(maxsize=1)
-def matrix(text):
+@lru_cache(maxsize=4)
+def matrix(text, correction="M", fixed_version=0):
     if not text.strip():
         raise ValueError("URLまたは文字を入力してください。")
     data = text.encode("utf-8")
     # UTF-8 ECI (12 bits), byte segment header, and payload.
-    level = qr.QRErrorCorrectLevel.M
-    for version in range(1, 41):
+    level = getattr(qr.QRErrorCorrectLevel, correction)
+    versions = [fixed_version] if fixed_version else range(1, 41)
+    for version in versions:
         blocks = qr.QRRSBlock.getRSBlocks(version, level)
         required = 12 + 4 + (8 if version < 10 else 16) + len(data) * 8
         if required <= sum(b.dataCount for b in blocks) * 8:
             break
     else:
-        raise ValueError("文字量がQRコードの容量を超えました。内容を短くしてください。")
+        raise ValueError("選択した設定の容量を超えました。型番を自動にするか、内容を短くしてください。")
     code = qr.QRCode(version, level)
     code.addData(qr.QRECI(26))
     code.addData(qr.QR8bitByte(data))
@@ -46,10 +47,10 @@ def wrap(text, font, width):
     return lines
 
 
-def compose(text, show, font_path, size, alignment, gap):
-    cells = matrix(text)
-    scale = 960 // (len(cells) + 8)
-    side = scale * (len(cells) + 8)
+def compose(text, show, font_path, size, alignment, gap, correction="M", border=4, fixed_version=0):
+    cells = matrix(text, correction, fixed_version)
+    scale = 960 // (len(cells) + 2 * border)
+    side = scale * (len(cells) + 2 * border)
     height = side
     if show:
         font = ImageFont.truetype(font_path, size)
@@ -63,7 +64,7 @@ def compose(text, show, font_path, size, alignment, gap):
     for row, values in enumerate(cells):
         for col, dark in enumerate(values):
             if dark:
-                x, y = (4 + col) * scale, (4 + row) * scale
+                x, y = (border + col) * scale, (border + row) * scale
                 draw.rectangle((x, y, x + scale - 1, y + scale - 1), fill="black")
     if show:
         x, anchor = {"左揃え": (32, "la"), "中央": (side // 2, "ma"),
@@ -74,9 +75,15 @@ def compose(text, show, font_path, size, alignment, gap):
 
 
 def save_pdf(image, path):
-    width, height = (value * 72 / 300 for value in image.size)
-    pdf = Canvas(str(path), pagesize=(width, height))
+    save_pages([image], path)
+
+
+def save_pages(images, path):
+    pdf = Canvas(str(path))
     pdf.setTitle("QR Code Studio")
-    pdf.drawImage(ImageReader(image), 0, 0, width=width, height=height)
-    pdf.showPage()
+    for image in images:
+        width, height = (value * 72 / 300 for value in image.size)
+        pdf.setPageSize((width, height))
+        pdf.drawImage(ImageReader(image), 0, 0, width=width, height=height)
+        pdf.showPage()
     pdf.save()
