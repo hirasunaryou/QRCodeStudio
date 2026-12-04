@@ -307,7 +307,7 @@ class Studio:
             messagebox.showerror(tr("出力できませんでした"), str(err))
 
 
-if __name__ == "__main__":
+def main():
     if sys.platform == "win32":
         import ctypes
         ctypes.windll.user32.SetProcessDPIAware()
@@ -315,3 +315,7 @@ if __name__ == "__main__":
     root = tk.Tk()
     Studio(root)
     root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

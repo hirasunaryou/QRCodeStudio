@@ -24,19 +24,16 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m unittest -v
       - name: Build self-contained app
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name QRCodeStudio --add-data "translations.json:." app.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name QRCodeStudio --collect-all reportlab --add-data "translations.json:." windows_app.py
       - name: Verify packaged startup and create ZIP
         run: |
-          $app = Start-Process dist/QRCodeStudio.exe -PassThru
-          try {
-            $deadline = (Get-Date).AddSeconds(90)
-            do {
-              Start-Sleep -Seconds 1
-              $window = Get-Process -Name QRCodeStudio -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'QR Code Studio'
-              if ($app.HasExited) { throw 'App exited during startup' }
-            } until ($window -or (Get-Date) -gt $deadline)
-            if (-not $window) { throw 'Startup window was not found' }
-          } finally { Get-Process -Name QRCodeStudio -ErrorAction SilentlyContinue | Stop-Process -Force }
+          $app = Start-Process dist/QRCodeStudio.exe -ArgumentList "--smoke-test" -PassThru
+          if (-not $app.WaitForExit(90000)) { throw 'Packaged startup timed out' }
+          if ($app.ExitCode -ne 0) {
+            if (Test-Path smoke-error.txt) { Get-Content smoke-error.txt }
+            throw 'Packaged app failed'
+          }
+          if (-not (Test-Path smoke-label.pdf)) { throw 'Sample PDF missing' }
           Compress-Archive -Path dist/QRCodeStudio.exe -DestinationPath QRCodeStudio-Windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
