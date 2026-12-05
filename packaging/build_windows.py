@@ -13,11 +13,11 @@ OUTPUT = ROOT / "QRCodeStudio-Windows-BAT.zip"
 
 
 def build():
-    lock = json.loads((ROOT / "packaging/wheels.json").read_text())
+    lock = json.loads((ROOT / "packaging/wheels.json").read_text(encoding="utf-8"))
     with TemporaryDirectory(dir=ROOT) as tmp:
         archive = Path(tmp) / OUTPUT.name
         with ZipFile(archive, "w", ZIP_DEFLATED) as bundle:
-            bundle.writestr("Start.bat", (ROOT / "Start.bat").read_text().replace("\n", "\r\n").encode())
+            bundle.writestr("Start.bat", (ROOT / "Start.bat").read_text(encoding="utf-8").replace("\n", "\r\n").encode())
             for name in APP_FILES:
                 bundle.write(ROOT / name, "App/" + name)
             for name in ("offline_setup.py", "wheels.json"):

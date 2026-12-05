@@ -10,8 +10,8 @@ import tkinter
 
 
 def setup():
-    pins = dict(line.split("==") for line in Path("requirements.txt").read_text().splitlines())
-    lock = json.loads(Path("wheels.json").read_text())
+    pins = dict(line.split("==") for line in Path("requirements.txt").read_text(encoding="utf-8").splitlines())
+    lock = json.loads(Path("wheels.json").read_text(encoding="utf-8"))
     abi = f"cp{sys.version_info.major}{sys.version_info.minor}"
     selected = {name: digest for name, digest in lock.items()
                 if name.endswith(("-py3-none-any.whl", f"-{abi}-{abi}-win_amd64.whl"))}
