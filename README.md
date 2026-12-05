@@ -8,7 +8,7 @@ URLや管理番号、日本語のメモをQRコードにして、PowerPointや�
 
 ## Windowsで起動する
 
-Python 3.12以降（pip・Tcl/Tk付き）が入ったWindows PCで、[配布用ZIP](https://github.com/hirasunaryou/QRCodeStudio/releases/latest/download/QRCodeStudio-Windows-BAT.zip)を「すべて展開」し、**Start.bat** をダブルクリックします。初回はインターネットからライブラリを自動で取得します。次回も同じボタンで起動します。AppフォルダはStart.batと同じ場所に置いてください。
+承認済みの標準版CPython 3.12～3.15（Windows x64版、venv・pip・Tcl/Tk付き）が入ったPCで、[配布用ZIP](https://github.com/hirasunaryou/QRCodeStudio/releases/latest/download/QRCodeStudio-Windows-BAT.zip)を「すべて展開」し、**Start.bat** をダブルクリックします。初回は同梱ライブラリを展開先のApp内にセットアップします。初回からインターネット接続は不要です。書き込みが許可された場所に展開してください。次回も同じボタンで起動します。AppフォルダはStart.batと同じ場所に置いてください。
 
 ## 最初の1枚を作る
 
@@ -24,7 +24,7 @@ Python 3.12以降（pip・Tcl/Tk付き）が入ったWindows PCで、[配布用Z
 
 ## 困ったとき
 
-- **起動時に黒い画面で止まる** — メッセージを確認します。Pythonのバージョン、初回のネット接続、フォルダへの書き込み権限を確認してください。
+- **起動時に黒い画面で止まる** — メッセージを確認します。Pythonのバージョン、ZIPがすべて展開されていること、フォルダへの書き込み権限を確認してください。
 - **セットアップ後にフォルダを移動した** — アプリを閉じ、展開先のApp内の自動生成フォルダ `.venv` だけを削除して、Start.bat を再実行します。
 - **文字を入力しても出力できない** — 画面下部に理由が表示されます。空欄や空白だけの入力、容量を超える長文はQRコードにできません。
 - **資料で文字を編集したい** — アプリで入力や設定を変え、再度コピーしてください。スライドにはコードと文字が一体の画像として貼り付きます。
@@ -50,3 +50,20 @@ Python 3.12以降（pip・Tcl/Tk付き）が入ったWindows PCで、[配布用Z
 ### A4に複数のコードを並べて印刷する
 
 「Excel一括作成」でセルを貼り付け、「A4の配置」で列数×行数を選びます。必要枚数を確認して **A4に並べてPDF保存** を押します。A4縦・外側余白10 mm・区画の間隔2 mmで、文字を含む画像全体が枠に収まるように縦横比を保って配置します。入力順に左から右、上から下に並び、残りは同じPDFの次ページに続きます。100件の場合、3列×4行なら9ページ、10列×10行なら1ページです。密に並べるほど印刷時のコードは小さくなるため、実寸で読み取りを確認してください。
+
+
+## 配布担当者向け
+
+1. 接続が許可されたビルド環境で、対象コミットのルートから `python packaging/build_windows.py` を実行します（Python標準ライブラリのみ）。生成物は `QRCodeStudio-Windows-BAT.zip` です。実行時にバイト数とZIPのSHA-256を表示します。
+2. ビルド時はPyPIから取得した6個のwheelを `packaging/wheels.json` のSHA-256と照合します。更新時は `requirements.txt` の直接・間接依存、wheelのハッシュ、ライセンスを一緒にレビューしてください。
+3. Windows CIは同一のZIPを4つのPython版で展開し、初回からPythonの外向き通信を遮断してPDF生成を2回検証します。通常テストと破損wheelの拒否も確認し、mainで全件成功後にReleaseを更新します。
+
+ZIPは約30 MiBです。標準のx64 CPythonを対象とし、32ビット・ARM64ネイティブ・free-threaded版には対応していません。利用には組織が承認したPython・BAT・ネイティブ拡張の実行と、展開先への書き込み権限が必要です。セットアップはアプリ専用の仮想環境を使用します。
+
+| 同梱ライブラリ | バージョン | 本体のライセンス |
+| --- | --- | --- |
+| Pillow | 13.0.0 | MIT-CMU |
+| ReportLab | 4.5.1 | BSD-3-Clause |
+| charset-normalizer（ReportLabの依存） | 3.5.3 | MIT |
+
+`App/licenses` に上流の著作権・許諾表示を収録します。Pillowに組み込まれたライブラリの条項はPillowのLICENSEに、ReportLabが同梱するフォントの条項はreportlab/fontsの文書に含まれています。

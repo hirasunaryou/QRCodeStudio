@@ -6,7 +6,7 @@ Create QR labels for slides, documents and printing. The app runs locally on Win
 
 ## Start on Windows
 
-On a Windows PC with Python 3.12 or later (including pip and Tcl/Tk), [download the ZIP](https://github.com/hirasunaryou/QRCodeStudio/releases/latest/download/QRCodeStudio-Windows-BAT.zip), choose **Extract All**, then double-click **Start.bat**. Keep the App folder beside it. The first launch downloads dependencies. Select **English** in the top-right menu.
+On a Windows PC with approved standard Windows x64 CPython 3.12–3.15 (with venv, pip and Tcl/Tk), [download the ZIP](https://github.com/hirasunaryou/QRCodeStudio/releases/latest/download/QRCodeStudio-Windows-BAT.zip), choose **Extract All**, then double-click **Start.bat**. Keep the App folder beside it. Extract to a writable folder. First launch installs the bundled wheels offline. Select **English** in the top-right menu.
 
 ## Create a label
 
